@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hiragana — escrever</title>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:only light;--tinta:#141114;--hino:#c4122f;--sakura:#fbd9e2;--rosa:#eea6b9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  height:100vh;height:100dvh;background:var(--sakura);color:var(--tinta);
+  font-family:"Klee One",system-ui,sans-serif;user-select:none;-webkit-user-select:none;
+  display:grid;gap:8px;
+  grid-template:"topo" auto "papel" minmax(0,1fr) "msg" auto "extra" auto "barra" auto / minmax(0,1fr);
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+header{grid-area:topo;text-align:center}
+h1{margin:0;font-size:clamp(1.3rem,7vw,2.2rem);line-height:1.15;overflow-wrap:anywhere}
+#ro{color:var(--hino);font-size:1rem;min-height:1.3em}
+#papel{grid-area:papel;position:relative;min-height:0;background:#fff;border:3px solid var(--tinta);border-radius:18px;overflow:hidden;box-shadow:0 5px 0 var(--rosa)}
+#papel.errado{border-color:var(--hino)}#papel.certo{border-color:#17703a}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{grid-area:msg;margin:0;text-align:center;font-size:.95rem;line-height:1.3;min-height:1.3em}
+#extra{grid-area:extra;min-width:0;display:grid;gap:6px}
+#letras{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-height:104px;overflow:auto}
+#letras button{min-width:46px;min-height:46px;font-size:1.4rem}
+#botoes{grid-area:barra;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+button{font:600 .8rem "Klee One",system-ui,sans-serif;color:var(--tinta);background:#fff;border:2px solid var(--tinta);border-radius:14px;min-height:48px;padding:4px 2px;touch-action:manipulation}
+button span{display:block;font-size:1.2rem;line-height:1.2}
+button.ativo{background:var(--tinta);color:#fff}
+#ok{grid-column:1/-1;background:var(--hino);color:#fff;font-size:1.15rem}
+@media (orientation:landscape) and (max-height:600px){
+  body{grid-template:"papel topo" auto "papel msg" auto "papel extra" minmax(0,1fr) "papel barra" auto / minmax(0,1fr) clamp(170px,32vw,260px)}
+  h1{font-size:1.2rem}
+  #extra{overflow:auto;align-content:start;min-height:0}
+  #botoes{grid-template-columns:1fr 1fr}
+  button{min-height:40px}
+  button span{display:inline;font-size:1rem;margin-right:3px}
+}
+</style>
+</head>
+<body>
+<header><h1 id="pt">Aguardando a aula…</h1><div id="ro"></div></header>
+<div id="papel"><canvas id="tela"></canvas></div>
+<p id="msg">Escreva da esquerda para a direita.</p>
+<div id="extra">
+<button id="cal" hidden>✍️ Caligrafia da palavra</button>
+<div id="letras" hidden></div>
+</div>
+<div id="botoes" hidden>
+<button id="caneta" class="ativo"><span>✏️</span>Lápis</button>
+<button id="borracha"><span>🧽</span>Borracha</button>
+<button id="des"><span>↩️</span>Desfazer</button>
+<button id="lim"><span>🗑️</span>Limpar</button>
+<button id="ok">Verificar</button>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const TODOS=[..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ"];
+const GRANDE={"ゃ":"や","ゅ":"ゆ","ょ":"よ","っ":"つ"};
+// quanto MAIOR, mais fácil passar
+const LIMITE=6, FOLGA=1.45;
+const N=48, RAIO=18, cache={}, ordem={};
+let id="",kana="",tracos=[],historico=[],atual=null,dedo=null,ultimo=null,apagando=false;
+let guia=null,resposta=null; // caligrafia aberta e resposta guardada
+
+function tela(t){const c=document.createElement("canvas");c.width=c.height=t;return c;}
+function modelo(origem){
+  const t=origem.width,d=origem.getContext("2d").getImageData(0,0,t,t).data;
+  let x0=t,y0=t,x1=0,y1=0;
+  for(let y=0;y<t;y++)for(let x=0;x<t;x++)if(d[(y*t+x)*4+3]>80){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const w=x1-x0+1,h=y1-y0+1,e=42/Math.max(w,h),c=tela(N),g=c.getContext("2d");
+  g.drawImage(origem,x0,y0,w,h,(N-w*e)/2,(N-h*e)/2,w*e,h*e);
+  const p=g.getImageData(0,0,N,N).data,pts=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(p[(y*N+x)*4+3]>70)pts.push([x,y]);
+  const mapa=new Float32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    let m=1e9;for(const [a,b] of pts){const q=(a-x)**2+(b-y)**2;if(q<m)m=q;}
+    mapa[y*N+x]=m;
+  }
+  return{pts,mapa};
+}
+function letra(ch){
+  if(!cache[ch]){
+    const c=tela(200),g=c.getContext("2d");
+    g.font='150px "Klee One",sans-serif';g.textAlign="center";g.textBaseline="middle";g.fillText(ch,100,100);
+    cache[ch]=modelo(c);
+  }
+  return cache[ch];
+}
+function dist(a,b){
+  const meia=(u,v)=>Math.sqrt(u.pts.reduce((s,[x,y])=>s+v.mapa[y*N+x],0)/u.pts.length);
+  return(meia(a,b)+meia(b,a))/2;
+}
+function linhas(g,lista){
+  lista.forEach(t=>{g.beginPath();t.forEach(([x,y],i)=>{if(!i)g.moveTo(x,y);g.lineTo(x,y);});g.stroke();});
+}
+function doGrupo(grupo){
+  const pts=grupo.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
+  const e=140/Math.max(w,h,1),c=tela(200),g=c.getContext("2d");
+  g.lineWidth=8;g.lineCap=g.lineJoin="round";
+  linhas(g,grupo.map(t=>t.map(([x,y])=>[100+(x-x0-w/2)*e,100+(y-y0-h/2)*e])));
+  return modelo(c);
+}
+// divide os traços entre as letras da palavra
+function separar(letras){
+  const centro=t=>{const xs=t.map(p=>p[0]);return(Math.min(...xs)+Math.max(...xs))/2;};
+  const ts=[...tracos].sort((a,b)=>centro(a)-centro(b)),S=ts.length,n=letras.length,MAX=10,memo={};
+  const grupo=(i,j)=>memo[i+"-"+j]||(memo[i+"-"+j]=doGrupo(ts.slice(i,j)));
+  const custo=Array.from({length:n+1},()=>Array(S+1).fill(Infinity)),de=Array.from({length:n+1},()=>[]);
+  custo[0][0]=0;
+  for(let k=1;k<=n;k++){
+    const alvo=letra(GRANDE[letras[k-1]]||letras[k-1]);
+    for(let j=k;j<=S;j++)for(let i=Math.max(k-1,j-MAX);i<j;i++){
+      if(custo[k-1][i]===Infinity)continue;
+      const v=custo[k-1][i]+dist(grupo(i,j),alvo);
+      if(v<custo[k][j]){custo[k][j]=v;de[k][j]=i;}
+    }
+  }
+  if(custo[n][S]===Infinity)return null;
+  const partes=[];
+  for(let k=n,j=S;k>0;j=de[k][j],k--)partes.unshift(grupo(de[k][j],j));
+  return partes;
+}
+function confere(m,ch){
+  const d=dist(m,letra(GRANDE[ch]||ch));
+  return d<=LIMITE&&d<=Math.min(...TODOS.map(k=>dist(m,letra(k))))*FOLGA;
+}
+
+// --- desenho, pontilhado e borracha ---
+const c=$("tela"),g=c.getContext("2d"),papel=$("papel");
+function medidas(){const s=Math.min(c.width,c.height)*.9;return{s:s/109,x:(c.width-s)/2,y:(c.height-s)/2};}
+function redesenha(){
+  g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+  g.lineCap=g.lineJoin="round";
+  const m=medidas();
+  if(guia){
+    g.save();g.translate(m.x,m.y);g.scale(m.s,m.s);
+    g.strokeStyle="#c98a9a";g.lineWidth=3;g.setLineDash([1,6]);
+    guia.forEach(d=>g.stroke(new Path2D(d)));g.restore();
+  }
+  g.strokeStyle="#141114";g.lineWidth=9;linhas(g,tracos);
+  if(guia)guia.forEach((d,i)=>{ // número no começo de cada traço
+    const p=d.match(/^M\s*([\d.]+)[ ,]+([\d.]+)/i);if(!p)return;
+    const x=m.x+p[1]*m.s,y=m.y+p[2]*m.s;
+    g.fillStyle="#c4122f";g.beginPath();g.arc(x,y,12,0,7);g.fill();
+    g.fillStyle="#fff";g.font="bold 14px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(i+1,x,y);
+  });
+  if(apagando&&ultimo){g.beginPath();g.arc(...ultimo,RAIO,0,7);g.lineWidth=2;g.strokeStyle="#c4122f";g.stroke();}
+}
+new ResizeObserver(()=>{
+  const w=c.clientWidth,h=c.clientHeight;
+  if(!w||!h||(w===c.width&&h===c.height))return;
+  const a=medidas();c.width=w;c.height=h;const b=medidas(),e=b.s/a.s;
+  const escala=l=>l.map(t=>t.map(([x,y])=>[b.x+(x-a.x)*e,b.y+(y-a.y)*e]));
+  tracos=escala(tracos);historico=historico.map(escala);
+  if(resposta)resposta=escala(resposta);
+  redesenha();
+}).observe(c);
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+function caminho(a,b,passo){
+  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/passo));
+  return Array.from({length:n},(_,i)=>[a[0]+(b[0]-a[0])*(i+1)/n,a[1]+(b[1]-a[1])*(i+1)/n]);
+}
+function apaga(p){
+  const fora=q=>Math.hypot(q[0]-p[0],q[1]-p[1])>RAIO,novos=[];
+  for(const t of tracos){
+    if(t.every(fora)){novos.push(t);continue;}
+    let parte=[];
+    for(const q of [...t,null]){
+      if(q&&fora(q))parte.push(q);
+      else{if(parte.length>2)novos.push(parte);parte=[];}
+    }
+  }
+  tracos=novos;
+}
+c.onpointerdown=e=>{
+  if(dedo!==null)return;
+  dedo=e.pointerId;c.setPointerCapture(dedo);
+  historico.push(tracos.slice());papel.className="";
+  ultimo=pos(e);
+  if(apagando)apaga(ultimo);
+  else{atual=[ultimo,[ultimo[0]+1,ultimo[1]+1]];tracos.push(atual);}
+  redesenha();
+};
+c.onpointermove=e=>{
+  if(e.pointerId!==dedo)return;
+  const p=pos(e);
+  if(apagando)caminho(ultimo,p,6).forEach(apaga);
+  else atual.push(...caminho(ultimo,p,3));
+  ultimo=p;redesenha();
+};
+c.onpointerup=c.onpointercancel=e=>{
+  if(e.pointerId!==dedo)return;
+  dedo=atual=ultimo=null;redesenha();
+};
+function modo(b){
+  apagando=b;
+  $("borracha").classList.toggle("ativo",b);$("caneta").classList.toggle("ativo",!b);
+}
+
+// --- caligrafia ---
+// ordem dos traços: projeto KanjiVG (kanjivg.tagaini.net), licença CC BY-SA 3.0
+async function tracosDe(ch){
+  if(!ordem[ch]){
+    const cod=ch.charCodeAt(0).toString(16).padStart(5,"0");
+    const r=await fetch("https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@r20250816/kanji/"+cod+".svg");
+    if(!r.ok)throw 0;
+    const doc=new DOMParser().parseFromString(await r.text(),"image/svg+xml");
+    ordem[ch]=[...doc.getElementsByTagName("path")].map(p=>p.getAttribute("d"));
+  }
+  return ordem[ch];
+}
+function fechaGuia(){
+  if(guia){tracos=resposta;historico=[];}
+  guia=resposta=null;$("letras").hidden=true;$("ok").hidden=false;
+  $("cal").textContent="✍️ Caligrafia da palavra";
+}
+async function abreGuia(ch,botao){
+  const pedido=id;
+  try{
+    const t=await tracosDe(ch);
+    if(pedido!==id||$("letras").hidden)return;
+    if(!guia)resposta=tracos;
+    guia=t;tracos=[];historico=[];modo(false);papel.className="";
+    [...$("letras").children].forEach(b=>b.classList.toggle("ativo",b===botao));
+    $("msg").textContent="Passe por cima, seguindo os números.";redesenha();
+  }catch(e){$("msg").textContent="Não carregou. O celular precisa de internet.";}
+}
+$("cal").onclick=()=>{
+  if(!$("letras").hidden){fechaGuia();$("msg").textContent="";redesenha();return;}
+  const certas=[...new Set(kana)];
+  const outras=TODOS.filter(x=>!certas.includes(x)).sort(()=>Math.random()-.5).slice(0,Math.max(4,8-certas.length));
+  $("letras").innerHTML="";
+  [...certas,...outras].sort(()=>Math.random()-.5).forEach(ch=>{
+    const b=document.createElement("button");b.textContent=ch;b.onclick=()=>abreGuia(ch,b);$("letras").appendChild(b);
+  });
+  $("letras").hidden=false;$("ok").hidden=true;$("cal").textContent="↩️ Voltar à resposta";
+  $("msg").textContent="Escolha uma letra.";
+};
+
+function reinicia(){fechaGuia();$("cal").hidden=true;tracos=[];historico=[];papel.className="";modo(false);redesenha();}
+$("caneta").onclick=()=>modo(false);
+$("borracha").onclick=()=>modo(true);
+$("des").onclick=()=>{if(historico.length){tracos=historico.pop();papel.className="";redesenha();}};
+$("lim").onclick=()=>{historico.push(tracos);tracos=[];papel.className="";modo(false);redesenha();};
+
+$("ok").onclick=async()=>{
+  const letras=[...kana],pedido=id;
+  if(tracos.length<letras.length){$("msg").textContent="Escreva a palavra inteira.";$("cal").hidden=false;return;}
+  $("ok").disabled=true;$("msg").textContent="Lendo…";
+  try{
+    await document.fonts.load('150px "Klee One"',TODOS.join(""));
+    await new Promise(r=>setTimeout(r,30));
+    const partes=separar(letras);
+    if(!partes){$("msg").textContent="Traços demais. Toque em Limpar.";return;}
+    const lido=letras.map((ch,i)=>confere(partes[i],ch)?ch:"？").join("");
+    const tudo=lido===kana;
+    papel.className=tudo?"certo":"errado";
+    $("cal").hidden=tudo;
+    $("msg").textContent=tudo?"✓ Correto! "+kana:"Quase! Refaça ou veja a caligrafia.";
+    await fetch("/resposta",{method:"POST",body:JSON.stringify({id:pedido,txt:lido})});
+  }catch(e){$("msg").textContent="Sem conexão com o PC.";}
+  finally{$("ok").disabled=false;}
+};
+
+setInterval(async()=>{
+  let e;try{e=await(await fetch("/estado")).json();}catch(x){return;}
+  if(!e.id){
+    if(!id)return;
+    id="";$("pt").textContent="Aguardando…";$("ro").textContent="";$("botoes").hidden=true;reinicia();return;
+  }
+  if(e.id===id)return;
+  id=e.id;kana=e.kana;$("pt").textContent=e.pt;$("ro").textContent=e.ro;$("msg").textContent="";$("botoes").hidden=false;reinicia();
+},700);
+</script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Hiragana — estudo</title>
+<meta name="claude:search" content="Site de estudo de japonês para praticar Hiragana. Mostra uma palavra em português com a pronúncia em romaji e você escreve em hiragana usando apenas o teclado virtual, podendo ouvir a palavra em japonês. Tabela de hiragana que pode ser ocultada, escolha de famílias (A, K, S...), revisão de erros e progresso salvo no navegador.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbd9e2;--fg:#141114;--mu:#6d4a55;--bd:#eea6b9;--ln:#141114;--ac:#c4122f;--ok:#17703a;--er:#c4122f;--sf:#ffffff;--pk:#ffe9ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141114;--fg:#fff5f7;--mu:#d3a9b5;--bd:#6e3344;--ln:#f29bb2;--ac:#ff5a72;--ok:#6fdc97;--er:#ff7b8c;--sf:#21191d;--pk:#321f27;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141114;--fg:#fff5f7;--mu:#d3a9b5;--bd:#6e3344;--ln:#f29bb2;--ac:#ff5a72;--ok:#6fdc97;--er:#ff7b8c;--sf:#21191d;--pk:#321f27;color-scheme:dark}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:16px "Hiragino Sans","Yu Gothic","Noto Sans JP",Meiryo,system-ui,sans-serif;max-width:980px;margin:0 auto;padding:12px}
+h1{margin:.2em 0 .5em;font-size:1.4rem}h2{margin:0 0 8px;font-size:1.1rem}
+.frame{border:3px solid var(--ln);border-radius:16px;padding:10px}
+.panel{border:2px solid var(--ln);border-radius:12px;padding:12px;margin:10px 0;background:var(--sf)}
+.frame>.panel:first-child{margin-top:0}.frame>.panel:last-child{margin-bottom:0}
+section.panel{margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mu{color:var(--mu)}
+button,#ans{font:inherit;color:var(--fg);background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+/* famílias como botões */
+#fam label{position:relative;display:inline-block;border:1px solid var(--bd);border-radius:999px;padding:4px 14px;margin:3px 4px 3px 0;cursor:pointer;background:var(--sf)}
+#fam input{position:absolute;opacity:0;pointer-events:none}
+#fam label:has(input:checked){background:var(--ac);border-color:var(--ac);color:var(--bg)}
+#fampanel{margin-bottom:10px}
+/* esboço: tabela à esquerda, palavra à direita */
+.grid{display:grid;grid-template-columns:minmax(13rem,26%) 1fr;gap:12px;align-items:stretch}
+.grid.nt{grid-template-columns:1fr}
+#tabbox{border:2px solid var(--ln);border-radius:10px;padding:8px;min-width:0}
+#info{font-size:.85rem;min-height:1.2em;margin:2px 0 6px}
+#tbw{overflow:auto;max-height:15rem}
+#card{position:relative;border:2px solid var(--ln);border-radius:10px;padding:34px 12px 14px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:13rem;min-width:0}
+.cap{position:absolute;top:8px;left:12px;font-size:.8rem;color:var(--mu)}
+.big{font-size:clamp(2rem,9vw,3.6rem);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+#ro{font-size:clamp(1.1rem,4vw,1.6rem);color:var(--ac);margin-top:6px}
+#bs{position:absolute;right:8px;bottom:8px;font-size:.8rem;padding:2px 10px}
+/* áudio */
+#audio{justify-content:center;margin-bottom:28px}
+/* resposta e Enter */
+#ans{display:block;width:100%;box-sizing:border-box;margin-top:10px;text-align:center;font-size:clamp(1.6rem,6vw,2.4rem);min-height:2.2em;border:2px solid var(--ln)}
+.enter{display:block;width:100%;margin-top:8px;border:2px solid var(--ln);font-weight:700;padding:10px}
+#msg{min-height:1.5em;font-weight:600;margin-top:6px;text-align:center}.ok{color:var(--ok)}.err{color:var(--er)}
+/* teclado: da direita para a esquerda (あ na ponta direita) */
+#kb{display:flex;flex-wrap:wrap;gap:10px;direction:rtl}
+.blk{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px;direction:rtl}
+.b1{flex:10 1 22rem}.b2{flex:5 1 11rem}.b3{flex:1 1 2.6rem}
+.blk button{font-size:clamp(1.1rem,4.2vw,1.6rem);padding:6px 0;min-height:2.4rem;min-width:0;box-shadow:0 2px 0 var(--bd)}
+.blk button:active{transform:translateY(1px);box-shadow:none}
+.b3 button{color:var(--ac)}
+/* tabela */
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:10px}
+th{color:var(--mu);font-weight:400;font-size:.75rem;padding:2px}
+th.lb{width:2rem}
+td{padding:1px;text-align:center}
+button.cell{width:100%;display:flex;flex-direction:column;align-items:center;padding:2px 0;font-size:1rem;border-radius:6px}
+button.cell small{color:var(--mu);font-size:.55em}
+/* tema: sakura, torii, hinomaru */
+h1{display:flex;align-items:center;gap:12px;background:#141114;color:#fff;border-bottom:6px solid #c4122f;border-radius:14px 14px 4px 4px;padding:12px 16px;font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",serif;font-size:1.6rem}
+h1::before{content:"あ";display:grid;place-items:center;width:2.4rem;height:2.4rem;flex:none;border-radius:50%;background:#c4122f;box-shadow:0 0 0 3px #fff}
+h2,#tabbox>b{color:var(--ac);font-family:"Shippori Mincho","Yu Mincho",serif}
+.frame{border-color:var(--ln);background:var(--pk);box-shadow:0 6px 0 rgba(196,18,47,.25)}
+.panel{border-width:1px;border-color:var(--bd)}
+#tabbox{border-color:var(--bd);background:var(--pk)}
+#card{isolation:isolate;overflow:hidden;background:var(--sf);border-color:var(--ln)}
+#card::before{content:"";position:absolute;z-index:-1;left:50%;top:40%;width:11rem;height:11rem;border-radius:50%;background:var(--ac);opacity:.12;transform:translate(-50%,-50%)}
+button{border-radius:999px}
+button:hover{background:var(--pk)}
+button:focus-visible,#ans:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.enter,.enter:hover{background:#c4122f;color:#fff;border-color:#141114}
+.enter:hover{filter:brightness(1.12)}
+#fam label:has(input:checked){color:#fff;background:#c4122f;border-color:#c4122f}
+#ans{border-color:var(--ln);border-radius:12px}
+.blk button{border-radius:10px;border-color:var(--bd);box-shadow:0 3px 0 var(--ac)}
+button.cell{border-radius:8px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}#tbw{max-height:16rem}}
+</style>
+</head>
+<body>
+<h1>Hiragana — estudo</h1>
+
+<div class="frame">
+<div class="panel">
+<div class="bar"><button id="tf"></button><button id="tt"></button></div>
+<div id="fampanel" hidden>
+<div id="fam"></div>
+<div class="row"><button id="fa">Todas</button><button id="fn">Nenhuma</button><span id="cnt" class="mu"></span></div>
+</div>
+<div id="inicio" style="text-align:center;padding:18px 0">
+<h2>Sala de aula</h2>
+<p id="res">Escolha as famílias e o tamanho da aula.</p>
+<p><label>Palavras na aula: <select id="tam"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="0">Todas</option></select></label></p>
+<button id="ini" class="enter">Iniciar aula</button>
+</div>
+<div id="conta" class="row" style="justify-content:space-between"><b id="num"></b><button id="fim">Encerrar aula</button></div>
+<div id="grid" class="grid">
+<aside id="tabbox"><b>Tabela hiragana</b><div id="info" class="mu">Clique em um caractere.</div><div id="tbw"><div id="tb"></div></div></aside>
+<div id="card"><div class="cap">Escreva em japonês:</div><div id="pt" class="big"></div><div id="ro"></div>
+<div id="audio" class="row">
+<button type="button" id="ou">🔊 Ouvir</button>
+<button type="button" id="dv">🐢 Devagar</button>
+<label><input type="checkbox" id="au"> Tocar ao mudar de palavra</label>
+</div>
+<button id="bs">Pular</button></div>
+</div>
+<input id="ans" readonly inputmode="none" autocomplete="off" placeholder="Resposta em hiragana (use o teclado abaixo)">
+<button id="bc" class="enter"></button>
+<div id="msg" role="status"></div>
+</div>
+
+<div class="panel">
+<h2>Teclado hiragana</h2>
+<div id="kb"></div>
+<div class="row"><button id="bd">⌫ Apagar</button><button id="bl">Limpar tudo</button></div>
+</div>
+<div id="cel" style="text-align:center;margin-top:12px" hidden>
+<button type="button" id="celbt" class="enter">📱 Responder pelo celular</button>
+<div id="celpn" hidden>
+<div id="qr" style="display:inline-block;background:#fff;padding:14px;border-radius:12px;margin-top:10px"></div>
+<p id="celtx"></p>
+</div>
+</div>
+</div>
+
+<section class="panel">
+<h2>Progresso</h2>
+<div id="st"></div>
+<div class="mu">Palavras com dificuldade:</div>
+<ol id="dif"></ol>
+<button id="rs">Zerar progresso</button>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- ===== DADOS E LÓGICA (sem DOM) ===== -->
+<script id="logic">
+const T=[
+"a あ i い u う e え o お","ka か ki き ku く ke け ko こ","sa さ shi し su す se せ so そ",
+"ta た chi ち tsu つ te て to と","na な ni に nu ぬ ne ね no の","ha は hi ひ fu ふ he へ ho ほ",
+"ma ま mi み mu む me め mo も","ya や yu ゆ yo よ","ra ら ri り ru る re れ ro ろ","wa わ wo を n ん",
+"ga が gi ぎ gu ぐ ge げ go ご","za ざ ji じ zu ず ze ぜ zo ぞ","da だ di ぢ du づ de で do ど",
+"ba ば bi び bu ぶ be べ bo ぼ","pa ぱ pi ぴ pu ぷ pe ぺ po ぽ",
+"kya きゃ kyu きゅ kyo きょ","sha しゃ shu しゅ sho しょ","cha ちゃ chu ちゅ cho ちょ","nya にゃ nyu にゅ nyo にょ",
+"hya ひゃ hyu ひゅ hyo ひょ","mya みゃ myu みゅ myo みょ","rya りゃ ryu りゅ ryo りょ","gya ぎゃ gyu ぎゅ gyo ぎょ",
+"ja じゃ ju じゅ jo じょ","bya びゃ byu びゅ byo びょ","pya ぴゃ pyu ぴゅ pyo ぴょ"];
+const ROWS=T.map(r=>{const p=r.split(" "),a=[];for(let i=0;i<p.length;i+=2)a.push([p[i],p[i+1]]);return a;});
+
+// Famílias selecionáveis = linhas do teclado/tabela (as 15 primeiras) + caracteres pequenos
+const LB=["A","K","S","T","N","H","M","Y","R","W/ん","G","Z","D","B","P"];
+const FAMS=ROWS.slice(0,15).map((r,i)=>({id:LB[i],chars:r.map(x=>x[1])}));
+FAMS.push({id:"ゃゅょっ",chars:["ゃ","ゅ","ょ","っ"]});
+const DEF=["A","K"];
+function wordsFor(sel){
+  const ok=new Set();
+  FAMS.forEach(f=>{if(sel.includes(f.id))f.chars.forEach(c=>ok.add(c));});
+  return WORDS.filter(w=>[...w.japones].every(c=>ok.has(c)));
+}
+
+// Banco de palavras: [português, hiragana, romaji, categoria, nível]
+const WORDS=[
+["Peixe","さかな","sakana","Animais",1],["Gato","ねこ","neko","Animais",1],["Cachorro","いぬ","inu","Animais",1],
+["Pássaro","とり","tori","Animais",1],["Cavalo","うま","uma","Animais",1],["Vaca","うし","ushi","Animais",1],
+["Macaco","さる","saru","Animais",1],["Urso","くま","kuma","Animais",1],["Porco","ぶた","buta","Animais",1],
+["Carpa","こい","koi","Animais",1],["Polvo","たこ","tako","Animais",1],
+["Coelho","うさぎ","usagi","Animais",2],["Rato","ねずみ","nezumi","Animais",2],["Sapo","かえる","kaeru","Animais",2],
+["Refeição / arroz","ごはん","gohan","Alimentos",1],["Carne","にく","niku","Alimentos",1],["Maçã","りんご","ringo","Alimentos",1],
+["Sushi","すし","sushi","Alimentos",1],["Sal","しお","shio","Alimentos",1],["Água","みず","mizu","Alimentos",1],
+["Saquê","さけ","sake","Alimentos",1],["Caqui","かき","kaki","Alimentos",1],
+["Ovo","たまご","tamago","Alimentos",2],["Chá","おちゃ","ocha","Alimentos",2],["Fruta","くだもの","kudamono","Alimentos",2],
+["Sopa de missô","みそしる","misoshiru","Alimentos",2],["Melancia","すいか","suika","Alimentos",2],["Doce","おかし","okashi","Alimentos",2],
+["Leite","ぎゅうにゅう","gyuunyuu","Alimentos",3],
+["Árvore","き","ki","Natureza",1],["Flor","はな","hana","Natureza",1],["Montanha","やま","yama","Natureza",1],
+["Rio","かわ","kawa","Natureza",1],["Mar","うみ","umi","Natureza",1],["Céu","そら","sora","Natureza",1],
+["Chuva","あめ","ame","Natureza",1],["Neve","ゆき","yuki","Natureza",1],["Vento","かぜ","kaze","Natureza",1],
+["Fogo","ひ","hi","Natureza",1],["Estrela","ほし","hoshi","Natureza",1],["Nuvem","くも","kumo","Natureza",1],
+["Lagoa","いけ","ike","Natureza",1],["Pedra","いし","ishi","Natureza",1],["Manhã","あさ","asa","Natureza",1],
+["Outono","あき","aki","Natureza",1],["Dia (meio-dia)","ひる","hiru","Natureza",1],["Noite","よる","yoru","Natureza",1],
+["Lua","つき","tsuki","Natureza",2],["Verão","なつ","natsu","Natureza",2],["Inverno","ふゆ","fuyu","Natureza",2],
+["Primavera","はる","haru","Natureza",2],["Cerejeira","さくら","sakura","Natureza",2],["Ar","くうき","kuuki","Natureza",2],
+["Sol","たいよう","taiyou","Natureza",3],
+["Livro","ほん","hon","Objetos",1],["Cadeira","いす","isu","Objetos",1],["Guarda-chuva","かさ","kasa","Objetos",1],
+["Casa","いえ","ie","Objetos",1],["Chave","かぎ","kagi","Objetos",1],["Sapato","くつ","kutsu","Objetos",1],
+["Estação","えき","eki","Objetos",1],["Canção","うた","uta","Objetos",1],["Sonho","ゆめ","yume","Objetos",1],
+["Mesa","つくえ","tsukue","Objetos",2],["Carro","くるま","kuruma","Objetos",2],["Relógio","とけい","tokei","Objetos",2],
+["Janela","まど","mado","Objetos",2],["Barco","ふね","fune","Objetos",2],["Quarto","へや","heya","Objetos",2],
+["Caminho","みち","michi","Objetos",2],["Mundo","せかい","sekai","Objetos",2],
+["Lápis","えんぴつ","enpitsu","Objetos",3],["Revista","ざっし","zasshi","Objetos",3],["Foto","しゃしん","shashin","Objetos",3],
+["Mão","て","te","Pessoas e corpo",1],["Olho","め","me","Pessoas e corpo",1],["Orelha","みみ","mimi","Pessoas e corpo",1],
+["Pessoa","ひと","hito","Pessoas e corpo",1],["Mãe","はは","haha","Pessoas e corpo",1],["Rosto","かお","kao","Pessoas e corpo",1],
+["Perna / pé","あし","ashi","Pessoas e corpo",1],["Voz","こえ","koe","Pessoas e corpo",1],
+["Boca","くち","kuchi","Pessoas e corpo",2],["Amigo","ともだち","tomodachi","Pessoas e corpo",2],["Pai","ちち","chichi","Pessoas e corpo",2],
+["Criança","こども","kodomo","Pessoas e corpo",2],["Cabeça","あたま","atama","Pessoas e corpo",2],["Homem","おとこ","otoko","Pessoas e corpo",2],
+["Eu","わたし","watashi","Pessoas e corpo",2],["Você","あなた","anata","Pessoas e corpo",2],
+["Mulher","おんな","onna","Pessoas e corpo",3],["Professor","せんせい","sensei","Pessoas e corpo",3],["Médico","いしゃ","isha","Pessoas e corpo",3],
+["Vermelho","あか","aka","Cores",1],["Azul","あお","ao","Cores",1],["Branco","しろ","shiro","Cores",1],["Preto","くろ","kuro","Cores",1],
+["Um","いち","ichi","Números",1],["Dois","に","ni","Números",1],["Cinco","ご","go","Números",1],["Seis","ろく","roku","Números",1],
+["Sete","なな","nana","Números",1],["Oito","はち","hachi","Números",1],["Três","さん","san","Números",2],["Quatro","よん","yon","Números",2],
+["Nove","きゅう","kyuu","Números",3],["Dez","じゅう","juu","Números",3],
+["Escola","がっこう","gakkou","Lugares e tempo",3],["Hoje","きょう","kyou","Lugares e tempo",3]
+].map(([portugues,japones,romaji,categoria,nivel])=>({portugues,japones,romaji,categoria,nivel}));
+
+// --- banco ampliado: "português:かな" por categoria (o romaji é gerado sozinho) ---
+const MAIS={
+"Animais":"Raposa:きつね,Cervo:しか,Ovelha:ひつじ,Tigre:とら,Elefante:ぞう,Cobra:へび,Tartaruga:かめ,Baleia:くじら,Golfinho:いるか,Tubarão:さめ,Camarão:えび,Caranguejo:かに,Lula:いか,Inseto:むし,Borboleta:ちょう,Abelha:はち (inseto),Formiga:あり,Mosquito:か,Coruja:ふくろう,Corvo:からす,Pombo:はと,Pardal:すずめ,Galinha:にわとり,Pato:あひる,Grou:つる,Andorinha:つばめ,Cigarra:せみ,Libélula:とんぼ,Aranha:くも (aranha),Lobo:おおかみ,Cão-guaxinim (tanuki):たぬき,Toupeira:もぐら,Morcego:こうもり,Lagarto:とかげ,Enguia:うなぎ,Atum:まぐろ,Salmão:さけ (peixe),Sardinha:いわし",
+"Alimentos":"Pão de arroz (mochi):もち,Bolinho de arroz:おにぎり,Missô:みそ,Molho de soja:しょうゆ,Açúcar:さとう,Vinagre:す,Óleo:あぶら,Legumes:やさい,Verdura:なっぱ,Batata:いも,Cenoura:にんじん,Cebola:たまねぎ,Alho:にんにく,Pepino:きゅうり,Berinjela:なす,Abóbora:かぼちゃ,Nabo:だいこん,Repolho:きゃべつ,Feijão:まめ,Cogumelo:きのこ,Alga:のり,Morango:いちご,Uva:ぶどう,Pêssego:もも,Pera:なし,Tangerina:みかん,Ameixa:うめ,Castanha:くり,Mel:はちみつ,Macarrão udon:うどん,Macarrão soba:そば,Almoço:ひるごはん,Café da manhã:あさごはん,Jantar:ばんごはん,Marmita:おべんとう,Sopa:しる",
+"Natureza":"Floresta:もり,Bosque:はやし,Ilha:しま,Praia:はま,Areia:すな,Terra:つち,Grama:くさ,Folha:は,Galho:えだ,Raiz:ね,Semente:たね,Trovão:かみなり,Arco-íris:にじ,Gelo:こおり,Névoa:きり,Orvalho:つゆ,Onda:なみ,Cachoeira:たき,Vale:たに,Campo:のはら,Arrozal:たんぼ,Fonte termal:おんせん,Luz:ひかり,Sombra:かげ,Tempo (clima):てんき,Terremoto:じしん,Tufão:たいふう,Universo:うちゅう,Pinheiro:まつ,Bambu:たけ",
+"Objetos":"Porta:とびら,Parede:かべ,Teto:てんじょう,Chão:ゆか,Telhado:やね,Escada:かいだん,Cama:しんだい,Travesseiro:まくら,Cobertor:もうふ,Espelho:かがみ,Caixa:はこ,Saco:ふくろ,Bolsa:かばん,Carteira:さいふ,Dinheiro:おかね,Papel:かみ,Tesoura:はさみ,Agulha:はり,Linha:いと,Faca:ほうちょう,Prato:さら,Tigela:ちゃわん,Palitinhos:はし,Panela:なべ,Roupa:ふく,Chapéu:ぼうし,Meias:くつした,Óculos:めがね,Anel:ゆびわ,Telefone:でんわ,Trem:でんしゃ,Bicicleta:じてんしゃ,Avião:ひこうき,Carta:てがみ,Dicionário:じしょ,Jornal:しんぶん,Boneca:にんぎょう,Tambor:たいこ,Leque:せんす,Espada:かたな",
+"Pessoas e corpo":"Nariz:はな (nariz),Cabelo:かみ (cabelo),Dente:は (dente),Língua:した,Pescoço:くび,Ombro:かた,Braço:うで,Dedo:ゆび,Unha:つめ,Barriga:おなか,Costas:せなか,Joelho:ひざ,Coração:こころ,Sangue:ち,Osso:ほね,Pele:はだ,Família:かぞく,Irmão mais velho:あに,Irmã mais velha:あね,Irmão mais novo:おとうと,Irmã mais nova:いもうと,Avô:そふ,Avó:そぼ,Marido:おっと,Esposa:つま,Bebê:あかちゃん,Estudante:がくせい,Rei:おう,Samurai:さむらい,Nome:なまえ",
+"Lugares e tempo":"Cidade:まち,Vila:むら,País:くに,Japão:にほん,Parque:こうえん,Hospital:びょういん,Banco (dinheiro):ぎんこう,Loja:みせ,Biblioteca:としょかん,Sala de aula:きょうしつ,Templo:てら,Santuário:じんじゃ,Castelo:しろ (castelo),Jardim:にわ,Ponte:はし (ponte),Estrada:どうろ,Aeroporto:くうこう,Agora:いま,Ontem:きのう,Amanhã:あした,Fim de tarde:ゆうがた,Semana:しゅう,Ano:とし,Todo dia:まいにち,Antigamente:むかし,Futuro:みらい",
+"Verbos":"Comer:たべる,Beber:のむ,Ver:みる,Ouvir:きく,Falar:はなす,Ler:よむ,Escrever:かく,Ir:いく,Vir:くる,Voltar:かえる (voltar),Andar:あるく,Correr:はしる,Nadar:およぐ,Voar:とぶ,Dormir:ねる,Acordar:おきる,Sentar:すわる,Levantar-se:たつ,Comprar:かう,Vender:うる,Fazer:する,Criar:つくる,Usar:つかう,Abrir:あける,Fechar:しめる,Entrar:はいる,Sair:でる,Esperar:まつ (esperar),Encontrar alguém:あう,Brincar:あそぶ,Estudar:まなぶ,Trabalhar:はたらく,Rir:わらう,Chorar:なく,Cantar:うたう,Dançar:おどる,Lavar:あらう",
+"Adjetivos e cores":"Grande:おおきい,Pequeno:ちいさい,Alto:たかい,Baixo:ひくい,Comprido:ながい,Curto:みじかい,Novo:あたらしい,Velho (objeto):ふるい,Quente:あつい,Frio:さむい,Gelado:つめたい,Bom:いい,Ruim:わるい,Gostoso:おいしい,Doce (sabor):あまい,Picante:からい,Fofo:かわいい,Bonito:うつくしい,Divertido:たのしい,Feliz:うれしい,Triste:かなしい,Assustador:こわい,Rápido:はやい,Lento:おそい,Forte:つよい,Fraco:よわい,Fácil:やさしい,Difícil:むずかしい,Amarelo:きいろ,Verde:みどり,Roxo:むらさき,Marrom:ちゃいろ",
+"Expressões":"Bom dia:おはよう,Boa tarde:こんにちは,Boa noite (chegada):こんばんは,Boa noite (dormir):おやすみ,Obrigado:ありがとう,Desculpe:ごめんなさい,Com licença:すみません,Até logo:さようなら,Sim:はい,Não:いいえ,Antes de comer:いただきます,Depois de comer:ごちそうさま,Cheguei:ただいま,Bem-vindo de volta:おかえり,Prazer em conhecer:はじめまして,Por favor:おねがいします"
+};
+const KR={};ROWS.flat().forEach(([r,k])=>{KR[k]=r;});
+function romaji(k){
+  let o="",dobra=false;
+  for(let i=0;i<k.length;i++){
+    if(k[i]==="っ"){dobra=true;continue;}
+    let r=KR[k.slice(i,i+2)];
+    if(r)i++;else r=KR[k[i]]||"";
+    if(dobra){r=(r.startsWith("ch")?"t":r[0])+r;dobra=false;}
+    o+=r;
+  }
+  return o;
+}
+const tem=new Set(WORDS.map(w=>w.portugues));
+Object.entries(MAIS).forEach(([categoria,lista])=>lista.split(",").forEach(item=>{
+  const [portugues,bruto]=item.split(":"),japones=bruto.split(" ")[0];
+  if(!tem.has(portugues)){tem.add(portugues);WORDS.push({portugues,japones,romaji:romaji(japones),categoria,nivel:2});}
+}));
+</script>
+
+<!-- ===== INTERFACE E ESTADO ===== -->
+<script>
+const $=id=>document.getElementById(id);
+let P=load(),cur=null,done=false;
+function load(){
+  try{const p=JSON.parse(localStorage.getItem("hira.v1"));if(p&&p.w){if(!Array.isArray(p.sel))p.sel=DEF.slice();return p;}}catch(e){}
+  return{tot:0,hit:0,err:0,w:{},sel:DEF.slice()};
+}
+function save(){try{localStorage.setItem("hira.v1",JSON.stringify(P));}catch(e){}}
+function msg(t,c){$("msg").textContent=t;$("msg").className=c||"";}
+const st=w=>P.w[w.portugues]||{c:0,e:0,s:0};
+
+// --- áudio (voz japonesa do próprio navegador) ---
+const temAudio="speechSynthesis" in window;
+function falar(vel){
+  if(!temAudio){msg("Este navegador não tem suporte a áudio.","err");return;}
+  if(!cur)return;
+  const vozes=speechSynthesis.getVoices();
+  const ja=vozes.find(v=>v.lang.toLowerCase().startsWith("ja"));
+  if(vozes.length&&!ja){msg("Nenhuma voz japonesa instalada neste aparelho.","err");return;}
+  const u=new SpeechSynthesisUtterance(cur.japones);
+  u.lang="ja-JP";u.rate=vel;
+  if(ja)u.voice=ja;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+if(temAudio)speechSynthesis.getVoices(); // começa a carregar as vozes
+$("ou").onmousedown=$("dv").onmousedown=e=>e.preventDefault();
+$("ou").onclick=()=>falar(.9);
+$("dv").onclick=()=>falar(.5);
+try{$("au").checked=localStorage.getItem("hira.audio")==="1";}catch(e){}
+$("au").onchange=()=>{
+  try{localStorage.setItem("hira.audio",$("au").checked?"1":"0");}catch(e){}
+  if($("au").checked)falar(.9);
+};
+
+// --- famílias selecionadas ---
+FAMS.forEach(f=>{
+  const l=document.createElement("label"),c=document.createElement("input");
+  c.type="checkbox";c.value=f.id;c.checked=P.sel.includes(f.id);c.onchange=sync;
+  l.append(c," "+f.id);$("fam").appendChild(l);
+});
+function sync(){
+  P.sel=[...document.querySelectorAll("#fam input:checked")].map(x=>x.value);
+  save();cnt();encerrar();
+}
+function setAll(v){document.querySelectorAll("#fam input").forEach(c=>{c.checked=v;});sync();}
+function cnt(){
+  $("cnt").textContent=wordsFor(P.sel).length+" palavra(s) com as famílias marcadas";
+  $("tf").textContent="Famílias: "+(P.sel.length?P.sel.join(" "):"nenhuma")+" ▾";
+}
+$("fa").onclick=()=>setAll(true);$("fn").onclick=()=>setAll(false);
+$("tf").onclick=()=>{$("fampanel").hidden=!$("fampanel").hidden;};
+
+// --- sala de aula: fila embaralhada, sem repetir palavra ---
+let aula=false,fila=[],total=0,n=0,certas=0,erradas=new Map();
+function tela(){
+  ["grid","ans","bc","conta"].forEach(i=>{$(i).hidden=!aula;});
+  $("kb").parentElement.hidden=!aula;
+  $("inicio").hidden=aula;
+  $("cel").hidden=!aula;
+}
+function iniciar(){
+  // palavras com mais erros têm mais chance de entrar na aula
+  const vistas=new Set();
+  fila=wordsFor(P.sel)
+    .map(w=>{const x=P.w[w.portugues],peso=x?Math.max(.5,1+2*x.e-.5*x.s):1.5;return{w,k:Math.pow(Math.random(),1/peso)};})
+    .sort((a,b)=>b.k-a.k).map(o=>o.w)
+    .filter(w=>!vistas.has(w.japones)&&vistas.add(w.japones));
+  const max=+$("tam").value;if(max)fila=fila.slice(0,max);
+  if(!fila.length){$("res").textContent="Nenhuma palavra usa só essas famílias. Marque mais famílias.";return;}
+  total=fila.length;n=0;certas=0;erradas=new Map();aula=true;tela();next();
+}
+function encerrar(texto){
+  aula=false;cur=null;done=false;msg("","");
+  if(temAudio)speechSynthesis.cancel();
+  $("res").textContent=texto||"Escolha as famílias e o tamanho da aula.";
+  $("ini").textContent=texto?"Nova aula":"Iniciar aula";
+  tela();
+}
+function resumo(){
+  let t="Aula concluída! "+certas+" de "+total+" certas de primeira.";
+  if(erradas.size)t+=" Revisar: "+[...erradas].map(([pt,jp])=>pt+" ("+jp+")").join(", ")+".";
+  return t;
+}
+function next(){
+  if(!aula)return;
+  cur=fila.shift();done=false;
+  if(!cur){encerrar(resumo());return;}
+  n++;$("num").textContent="Palavra "+n+" de "+total;
+  $("ans").value="";$("bc").textContent="Enter — verificar";
+  if(temAudio)speechSynthesis.cancel();
+  msg("","");$("pt").textContent=cur.portugues;$("ro").textContent=cur.romaji;$("ans").focus();
+  if($("au").checked)falar(.9);
+}
+$("ini").onclick=iniciar;
+$("celbt").onclick=async()=>{
+  $("celpn").hidden=!$("celpn").hidden;
+  if($("celpn").hidden)return;
+  try{
+    const{url}=await(await fetch("/ip")).json();
+    $("qr").innerHTML="";
+    if(window.QRCode)new QRCode($("qr"),{text:url,width:200,height:200});
+    $("qr").hidden=!window.QRCode;
+    $("celtx").textContent="Conecte o celular no mesmo Wi-Fi, aponte a câmera para o QR code e desenhe a palavra. Endereço: "+url;
+  }catch(e){
+    $("qr").hidden=true;
+    $("celtx").textContent="Para usar o celular, rode python servidor.py e abra o site em http://localhost:8000";
+  }
+};
+$("fim").onclick=()=>encerrar();
+
+// --- correção ---
+function check(){
+  if(!cur||done)return;
+  const a=$("ans").value.trim();$("ans").value=a;
+  if(!a){msg("Escreva a palavra com o teclado virtual.","");return;}
+  const s=P.w[cur.portugues]||(P.w[cur.portugues]={c:0,e:0,s:0});P.tot++;
+  if(a===cur.japones){
+    P.hit++;s.c++;s.s++;done=true;if(!erradas.has(cur.portugues))certas++;
+    msg("✓ Correto! "+cur.japones+" ("+cur.romaji+")","ok");$("bc").textContent="Enter — próxima palavra →";$("bc").focus();
+  }else{
+    P.err++;s.e++;s.s=0;erradas.set(cur.portugues,cur.japones);msg("✗ Incorreto. Tente novamente.","err");
+  }
+  save();stats();
+}
+
+// --- progresso ---
+function stats(){
+  const pct=P.tot?Math.round(100*P.hit/P.tot):0;
+  $("st").textContent="Respondidas: "+P.tot+" · Acertos: "+P.hit+" · Erros: "+P.err+" · Aproveitamento: "+pct+"%";
+  $("dif").innerHTML="";
+  WORDS.filter(w=>st(w).e>0).sort((a,b)=>st(b).e-st(a).e).slice(0,8).forEach(w=>{
+    const li=document.createElement("li");li.textContent=w.portugues+" ("+w.japones+") — "+st(w).e+" erro(s)";$("dif").appendChild(li);
+  });
+}
+let rz=false;
+$("rs").onclick=()=>{
+  if(!rz){rz=true;$("rs").textContent="Clique de novo para confirmar";setTimeout(()=>{rz=false;$("rs").textContent="Zerar progresso";},4000);return;}
+  P={tot:0,hit:0,err:0,w:{},sel:P.sel,th:P.th};save();stats();rz=false;$("rs").textContent="Zerar progresso";
+};
+
+// --- teclado virtual (única forma de escrever a resposta) ---
+function ins(t){if(done)return;const e=$("ans");e.setRangeText(t,e.selectionStart,e.selectionEnd,"end");e.focus();}
+function del(){if(done)return;const e=$("ans");let a=e.selectionStart;const b=e.selectionEnd;if(a===b&&a>0)a--;e.setRangeText("",a,b,"end");e.focus();}
+function key(parent,k){const b=document.createElement("button");b.type="button";b.textContent=k;b.onmousedown=e=>e.preventDefault();b.onclick=()=>ins(k);parent.appendChild(b);}
+// coloca cada [romaji,kana] na posição da vogal (a i u e o); "n" (ん) fica fora
+function place(r,order){const a=Array(order.length).fill(null);r.forEach(c=>{const i=order.indexOf(c[0].slice(-1));if(c[0]!=="n"&&i>=0)a[i]=c;});return a;}
+// cada bloco é uma grade de colunas verticais; o 1º item (あ) fica na ponta direita
+function block(cls,cols){const b=document.createElement("div");b.className="blk "+cls;cols.forEach(c=>c.forEach(k=>{if(k)key(b,k);else b.appendChild(document.createElement("span"));}));$("kb").appendChild(b);}
+const slots=r=>place(r,"aiueo").map(c=>c&&c[1]);
+block("b1",ROWS.slice(0,10).map(slots));
+block("b2",ROWS.slice(10,15).map(slots));
+block("b3",[["ん","ゃ","ゅ","ょ","っ"]]);
+$("bd").onmousedown=$("bl").onmousedown=e=>e.preventDefault();
+$("bd").onclick=del;
+$("bl").onclick=()=>{if(!done){$("ans").value="";$("ans").focus();}};
+
+// --- tabela de referência (à esquerda da palavra; pode ser ocultada) ---
+function mkTable(heads,rows){
+  const t=document.createElement("table"),hr=t.insertRow();
+  ["",...heads].forEach((x,i)=>{const th=document.createElement("th");th.textContent=x;if(!i)th.className="lb";hr.appendChild(th);});
+  rows.forEach(([lab,cells])=>{
+    const tr=t.insertRow(),th=document.createElement("th");th.textContent=lab;th.className="lb";tr.appendChild(th);
+    cells.forEach(c=>{const td=tr.insertCell();if(!c)return;
+      const b=document.createElement("button");b.className="cell";b.type="button";
+      b.innerHTML="<span></span><small></small>";b.children[0].textContent=c[1];b.children[1].textContent=c[0];
+      b.onclick=()=>{$("info").textContent=c[1]+" = "+c[0];};td.appendChild(b);});
+  });
+  return t;
+}
+$("tb").appendChild(mkTable(["a","i","u","e","o"],[
+  ...ROWS.slice(0,15).map((r,i)=>[LB[i].replace("W/ん","W"),place(r,"aiueo")]),
+  ["ん",[["n","ん"],null,null,null,null]]
+]));
+$("tb").appendChild(mkTable(["ya","yu","yo"],ROWS.slice(15).map(r=>[r[0][0].slice(0,-1),place(r,"auo")])));
+// em telas estreitas a tabela começa oculta (até o usuário escolher)
+function thidden(){return P.th===undefined?innerWidth<720:P.th;}
+function tshow(){
+  const h=thidden();$("tabbox").hidden=h;$("grid").classList.toggle("nt",h);
+  $("tt").textContent=h?"Mostrar tabela":"Ocultar tabela";
+}
+$("tt").onclick=()=>{P.th=!thidden();save();tshow();};
+
+// --- controles ---
+$("bc").onclick=()=>{if(done)next();else check();};
+$("bs").onclick=next;
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!aula)return;
+  const t=document.activeElement;
+  if(t.tagName==="BUTTON"||(t.tagName==="INPUT"&&t.type==="checkbox"))return;
+  if(done)next();else check();
+});
+tshow();cnt();stats();tela();
+</script>
+</body>
+</html>

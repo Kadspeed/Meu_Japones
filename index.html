@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hiragana — estudo</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fbd9e2;font-family:system-ui,sans-serif}
+iframe{display:block;border:0;width:100%;height:100vh;height:100dvh}
+p{padding:20px;margin:0}
+</style>
+</head>
+<body>
+<p id="aviso">Carregando…</p>
+<script>
+// Este arquivo junta hiragana.html + celular.html (os três ficam na mesma pasta)
+(async()=>{
+const ler=async nome=>{
+  const r=await fetch(nome,{cache:"no-cache"});
+  if(!r.ok)throw new Error("Não encontrei o arquivo "+nome);
+  return r.text();
+};
+try{
+  const[site,celular]=await Promise.all([ler("hiragana.html"),ler("celular.html")]);
+
+  // a tela de desenho passa a conversar com a própria página, sem servidor
+  const cel=celular.replace("<head>",()=>`<head><script>
+const _f=fetch.bind(window);
+window.fetch=(u,o)=>u==="/estado"||u==="/resposta"?parent.ponte(u,o):_f(u,o);
+<\/script>`);
+
+  const ponte=`
+<style>#cel{display:none!important}
+#desenho{position:fixed;inset:0;z-index:99;background:#fbd9e2;display:flex;flex-direction:column}
+#desenho .bar{margin:0;padding:6px 10px;justify-content:space-between}
+#desenho iframe{flex:1;min-height:0;width:100%;border:0}</style>
+<button id="abre" class="enter" hidden>✏️ Desenhar a resposta</button>
+<div id="desenho" hidden><div class="bar"><button id="fecha">✕ Voltar</button><button id="pula">Pular</button></div><iframe id="quadro"></iframe></div>
+<script>
+const sessao=Date.now();
+function estado(){
+  return aula&&cur&&!done?{id:sessao+":"+total+":"+n+":"+cur.japones,pt:cur.portugues,ro:cur.romaji,kana:cur.japones}:{id:""};
+}
+window.ponte=async(u,o)=>{
+  if(u==="/resposta"){
+    const d=JSON.parse(o.body);
+    if(d.id===estado().id){$("ans").value=d.txt;check();if(done)setTimeout(()=>{if(done)next();},1500);}
+  }
+  return{json:async()=>estado()};
+};
+$("bc").after($("abre"));
+$("quadro").srcdoc=DOC_CELULAR;
+$("abre").onclick=()=>{$("desenho").hidden=false;};
+$("fecha").onclick=()=>{$("desenho").hidden=true;};
+$("pula").onclick=()=>$("bs").click();
+setInterval(()=>{$("abre").hidden=!aula;if(!aula)$("desenho").hidden=true;},300);
+<\/script>`;
+
+  const doc=JSON.stringify(cel).replace(/<\//g,"<\\/");
+  const junto=ponte.replace("DOC_CELULAR",()=>doc);
+  const quadro=document.createElement("iframe");
+  quadro.title="Hiragana — estudo";
+  quadro.srcdoc=site.replace("</body>",()=>junto+"</body>");
+  document.getElementById("aviso").replaceWith(quadro);
+}catch(e){
+  document.getElementById("aviso").textContent=e.message;
+}
+})();
+</script>
+</body>
+</html>
